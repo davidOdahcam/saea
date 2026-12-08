@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Saea.Application\Saea.Application.csproj" />
+    <ProjectReference Include="..\..\src\Saea.Infra\Saea.Infra.csproj" />
+  </ItemGroup>
+
+</Project>

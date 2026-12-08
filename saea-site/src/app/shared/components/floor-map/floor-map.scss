@@ -1,0 +1,289 @@
+:host {
+    display: flex;
+    flex-direction: column;
+
+    --map-available: var(--p-green-400);
+    --map-available-hover: var(--p-green-500);
+    --map-unavailable: var(--p-red-400);
+    --map-hatch-stripe: rgb(0 0 0 / 0.35);
+    --map-selected: var(--p-blue-500);
+    --map-selected-outline: var(--p-blue-800);
+}
+
+.floor-map {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 32rem;
+    overflow: hidden;
+    background: var(--surface-ground);
+    border: 1px solid var(--surface-border);
+    border-radius: var(--content-border-radius, 0.5rem);
+
+    &:focus-visible {
+        outline: 2px solid var(--p-primary-color);
+        outline-offset: 2px;
+    }
+}
+
+.floor-map__stage {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    transform-origin: 0 0;
+    touch-action: pan-x pan-y;
+}
+
+.floor-map__stage--zoomed {
+    cursor: grab;
+    touch-action: none;
+}
+
+.floor-map__stage--dragging {
+    cursor: grabbing;
+}
+
+.floor-map__controls {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+:host ::ng-deep .floor-map__stage > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    shape-rendering: geometricPrecision;
+}
+
+.floor-map__overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.floor-map__message {
+    gap: 0.5rem;
+    color: var(--text-color-secondary);
+    font-size: 0.9rem;
+}
+
+.floor-map__tooltip {
+    position: absolute;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--surface-border);
+    border-radius: var(--content-border-radius, 0.5rem);
+    background: var(--p-surface-800);
+    color: var(--p-surface-0);
+    box-shadow: 0 4px 12px rgb(0 0 0 / 0.2);
+    font-size: 0.8rem;
+    line-height: 1.3;
+    white-space: nowrap;
+    pointer-events: none;
+    transform: translate(-50%, calc(-100% - 0.5rem));
+}
+
+.floor-map__tooltip--below {
+    transform: translate(-50%, 0.5rem);
+}
+
+.floor-map__tooltip-name {
+    font-weight: 600;
+}
+
+.floor-map__tooltip-code {
+    opacity: 0.8;
+}
+
+.floor-map__tooltip-capacity {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+
+    .pi {
+        font-size: 0.75rem;
+    }
+}
+
+.floor-map__tooltip-status {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    color: var(--p-green-300);
+
+    .pi {
+        font-size: 0.75rem;
+    }
+}
+
+.floor-map__tooltip-status--unavailable {
+    color: var(--p-red-300);
+}
+
+$room-surface: "[data-name='FLOOR'], .floor, [data-name='STEP'], .staircase__step, [data-name='LANDING'], .staircase__landing";
+
+:host ::ng-deep {
+    .map-resource--available,
+    .map-resource--unavailable {
+        --map-fill: var(--map-available);
+    }
+
+    .map-resource--unavailable {
+        --map-fill: var(--map-unavailable);
+        cursor: not-allowed;
+    }
+
+    .map-resource--available {
+        cursor: pointer;
+
+        &:hover {
+            --map-fill: var(--map-available-hover);
+        }
+    }
+
+    .map-resource--available.map-resource--selected {
+        --map-fill: var(--map-selected);
+
+        &:hover {
+            --map-fill: var(--map-selected);
+        }
+    }
+
+    .map-hatch__background {
+        fill: var(--map-unavailable);
+    }
+
+    .map-hatch__stripe {
+        fill: var(--map-hatch-stripe);
+    }
+
+    [data-component]:focus:not(:focus-visible) {
+        outline: none;
+    }
+
+    [data-component]:focus-visible {
+        outline: 2px solid var(--p-primary-color);
+        outline-offset: 1px;
+    }
+
+    [data-component='ROOM'].map-resource--available,
+    [data-component='ROOM'].map-resource--unavailable {
+        #{$room-surface} {
+            fill: var(--map-fill);
+            transition: fill 80ms ease-in-out;
+        }
+    }
+
+    [data-component='DESK'].map-resource--available,
+    [data-component='DESK'].map-resource--unavailable {
+        [data-name='TABLE'],
+        [data-name='TABLE'] [data-name='STRUCTURE'],
+        [data-name='TABLE'] [data-name='DIVISION'],
+        [data-name='SEAT'],
+        [data-name='SEAT'] [data-name='BORDER'],
+        [data-name='SEAT'] [data-name='PART'],
+        [data-name='BACKREST'],
+        [data-name='ARM'],
+        [data-name='STRUCTURE'],
+        [data-name='OBJECT'],
+        [data-name='MOUSEPAD'],
+        [data-name='MONITOR'] [data-name='STRUCTURE'],
+        [data-name='MONITOR'] [data-name='SCREEN'],
+        [data-name='MONITOR'] [data-name='BASE'],
+        [data-name='KEYBOARD'] [data-name='STRUCTURE'],
+        [data-name='CASE'] [data-name='STRUCTURE'] {
+            fill: var(--map-fill);
+            transition: fill 80ms ease-in-out;
+        }
+    }
+
+    [data-component='ROOM'].map-resource--unavailable :is(#{$room-surface}),
+    [data-component='DESK'].map-resource--unavailable :is([data-name='TABLE'], [data-name='TABLE'] [data-name='STRUCTURE']) {
+        fill: url(#saea-map-hatch);
+    }
+
+    [data-component='ROOM'].map-resource--selected :is([data-name='FLOOR'], .floor) {
+        stroke: var(--map-selected-outline);
+        stroke-width: 0.6;
+    }
+
+    [data-component='DESK'].map-resource--selected :is([data-name='TABLE'], [data-name='TABLE'] [data-name='STRUCTURE'], [data-name='SEAT']) {
+        stroke: var(--map-selected-outline);
+        stroke-width: 0.4;
+    }
+}
+
+.floor-map__legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+    margin: 0.75rem 0 0;
+    padding: 0;
+    list-style: none;
+    color: var(--text-color-secondary);
+    font-size: 0.875rem;
+
+    li {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+}
+
+.floor-map__swatch {
+    width: 1rem;
+    height: 1rem;
+    border: 1px solid var(--surface-border);
+    border-radius: 0.25rem;
+}
+
+.floor-map__swatch--available {
+    background: var(--map-available);
+}
+
+.floor-map__swatch--unavailable {
+    background: repeating-linear-gradient(45deg, var(--map-unavailable) 0 3px, color-mix(in srgb, var(--map-unavailable), black 35%) 3px 5px);
+}
+
+.floor-map__swatch--selected {
+    border: 2px solid var(--map-selected-outline);
+    background: var(--map-selected);
+}
+
+.floor-map__swatch--neutral {
+    background: var(--surface-card);
+}
+
+.floor-map__touch-hint {
+    display: none;
+    align-items: baseline;
+    gap: 0.4rem;
+    margin: 0.5rem 0 0;
+    color: var(--text-color-secondary);
+    font-size: 0.8rem;
+}
+
+@media (pointer: coarse) {
+    .floor-map__touch-hint {
+        display: flex;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .floor-map {
+        min-height: 24rem;
+    }
+}
+
+:host ::ng-deep .floor-map__stage--dragging * {
+    cursor: grabbing;
+}

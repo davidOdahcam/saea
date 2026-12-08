@@ -1,0 +1,110 @@
+<app-page-hero title="Reservas aprovadas" icon="pi-calendar" description="Reservas aprovadas que ainda não terminaram, em ordem de início. Revogue quando for preciso." [breadcrumb]="breadcrumb">
+    <p-button label="Atualizar" icon="pi pi-refresh" severity="secondary" [outlined]="true" (onClick)="load()" />
+</app-page-hero>
+
+<section class="card">
+    <div class="approved__toolbar">
+        <p-iconfield class="approved__search">
+            <p-inputicon class="pi pi-search" />
+            <input pInputText type="search" class="w-full" placeholder="Buscar por recurso, local ou solicitante" aria-label="Buscar reservas" [ngModel]="query()" (ngModelChange)="query.set($event)" />
+        </p-iconfield>
+        <div class="approved__period">
+            <label for="approved-period" class="approved__label">Período</label>
+            <p-datepicker
+                inputId="approved-period"
+                selectionMode="range"
+                dateFormat="dd/mm/yy"
+                placeholder="Todas as datas"
+                [readonlyInput]="true"
+                [showIcon]="true"
+                [showButtonBar]="true"
+                [ngModel]="range()"
+                (ngModelChange)="onRangeChange($event)"
+            />
+        </div>
+    </div>
+
+    @if (reservations(); as all) {
+        <p class="approved__summary" aria-live="polite">{{ filtered().length }} de {{ all.length }} reservas</p>
+
+        <p-table [value]="filtered()" dataKey="reservation.id" [tableStyle]="{ 'min-width': '60rem' }" class="table-stack">
+            <ng-template #header>
+                <tr>
+                    <th scope="col">Período</th>
+                    <th scope="col">Recurso</th>
+                    <th scope="col">Solicitante</th>
+                    <th scope="col">Situação</th>
+                    <th scope="col">Aprovada em</th>
+                    <th scope="col"><span class="sr-only">Ações</span></th>
+                </tr>
+            </ng-template>
+            <ng-template #body let-item>
+                <tr>
+                    <td>
+                        <span class="table-label">Período</span>
+                        <span class="approved__block">{{ item.reservation.start | date: 'EEE, dd/MM' }}</span>
+                        <span class="approved__muted approved__block">{{ item.reservation.start | date: 'HH:mm' }} às {{ item.reservation.end | date: 'HH:mm' }}</span>
+                    </td>
+                    <td>
+                        <span class="table-label">Recurso</span>
+                        <span class="approved__title">{{ item.title }}</span>
+                        <span class="approved__muted approved__block">{{ item.code }} · {{ item.place }}</span>
+                    </td>
+                    <td>
+                        <span class="table-label">Solicitante</span>
+                        <span class="approved__block">{{ item.reservation.userName }}</span>
+                        <span class="approved__muted approved__block">{{ item.reservation.userEmail }}</span>
+                    </td>
+                    <td class="approved__status">
+                        <span class="table-label">Situação</span>
+                        <app-reservation-status-tag [status]="item.reservation.status" />
+                        @if (item.attendance) {
+                            <span class="approved__muted approved__block approved__attendance">{{ item.attendance }}</span>
+                        }
+                    </td>
+                    <td class="approved__muted"><span class="table-label">Aprovada em</span>{{ item.reservation.decidedAt | date: "dd/MM 'às' HH:mm" }}</td>
+                    <td class="table-stack__actions">
+                        @if (item.reservation.status !== 'NoShow') {
+                            <div class="approved__actions">
+                                <p-button label="Revogar" icon="pi pi-undo" severity="danger" size="small" [outlined]="true" [ariaLabel]="'Revogar a reserva de ' + item.reservation.userName + ' para ' + item.title" (onClick)="askRevoke(item)" />
+                            </div>
+                        }
+                    </td>
+                </tr>
+            </ng-template>
+            <ng-template #emptymessage>
+                <tr class="table-stack__empty">
+                    <td colspan="6">
+                        <app-empty-state icon="pi pi-calendar-times" title="Nenhuma reserva aprovada encontrada." description="Ajuste a busca ou o período." [compact]="true" />
+                    </td>
+                </tr>
+            </ng-template>
+        </p-table>
+    } @else {
+        <app-loader label="Carregando as reservas..." />
+    }
+</section>
+
+<p-dialog closeAriaLabel="Fechar" header="Revogar reserva" [modal]="true" [draggable]="false" [visible]="revoking() !== null" (visibleChange)="$event || closeRevoke()" [style]="{ width: '32rem' }" [breakpoints]="{ '640px': '95vw' }">
+    @if (revoking(); as item) {
+        <p class="approved__dialog-text">
+            Reserva de <strong>{{ item.reservation.userName }}</strong> para <strong>{{ item.title }}</strong
+            >, {{ item.reservation.start | date: "EEEE, d 'de' MMMM, 'das' HH:mm" }}. O horário volta a ficar livre e o solicitante verá o motivo.
+        </p>
+    }
+
+    <div class="approved__field">
+        <label for="revoke-reason">Motivo</label>
+        <textarea pTextarea id="revoke-reason" required rows="3" [autoResize]="true" [maxlength]="maxReasonLength" placeholder="Ex.: a sala será usada em um evento da biblioteca." [ngModel]="reason()" (ngModelChange)="reason.set($event)"></textarea>
+        <small class="approved__muted approved__counter">{{ reason().length }}/{{ maxReasonLength }}</small>
+    </div>
+
+    @if (revokeError(); as error) {
+        <p-message severity="error" icon="pi pi-times-circle" styleClass="mt-3">{{ error }}</p-message>
+    }
+
+    <ng-template #footer>
+        <p-button label="Voltar" severity="secondary" [text]="true" [disabled]="submitting()" (onClick)="closeRevoke()" />
+        <p-button label="Revogar" icon="pi pi-undo" severity="danger" [loading]="submitting()" (onClick)="confirmRevoke()" />
+    </ng-template>
+</p-dialog>

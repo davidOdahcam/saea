@@ -1,0 +1,209 @@
+:host {
+    display: block;
+}
+
+.reserve-filters__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    gap: 1rem;
+}
+
+.reserve-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+
+    label {
+        font-weight: 500;
+    }
+}
+
+.reserve-filters__notice {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 1rem 0 0;
+    color: var(--text-color-secondary);
+}
+
+.reserve-workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+
+    @media (min-width: 1200px) {
+        grid-template-columns: minmax(0, 1fr) 22rem;
+    }
+}
+
+.reserve-map,
+.reserve-side {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 0;
+}
+
+// Lado a lado, quem dita a altura é a planta: a lista entra na conta só com uma altura mínima e
+// cresce até o fim do cartão, rolando por dentro, em vez de esticar o cartão da planta.
+@media (min-width: 1200px) {
+    .reserve-side {
+        --resource-list-height: 8rem;
+        --resource-list-max-height: none;
+
+        app-resource-list {
+            flex: 1 1 auto;
+        }
+    }
+}
+
+.reserve-section__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+}
+
+.reserve-section__title {
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 600;
+}
+
+.reserve-section__status {
+    color: var(--text-color-secondary);
+    font-size: 0.875rem;
+}
+
+.reserve-selection {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding-bottom: 1.25rem;
+    margin-bottom: 1.25rem;
+    border-bottom: 1px solid var(--surface-border);
+}
+
+.reserve-selection__eyebrow {
+    color: var(--text-color-secondary);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.reserve-selection__name {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+}
+
+.reserve-selection__detail,
+.reserve-selection__hint {
+    display: flex;
+    align-items: baseline;
+    gap: 0.4rem;
+    margin: 0;
+    color: var(--text-color-secondary);
+}
+
+.reserve-selection__detail:last-of-type {
+    margin-bottom: 0.5rem;
+}
+
+.reserve-summary {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.5rem 1rem;
+    margin: 0 0 1.25rem;
+
+    dt {
+        color: var(--text-color-secondary);
+    }
+
+    dd {
+        margin: 0;
+        font-weight: 500;
+    }
+}
+
+.reserve-summary__code {
+    color: var(--text-color-secondary);
+    font-weight: 400;
+}
+
+.reserve-rules {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    margin: 0 0 1.25rem;
+    padding: 0.85rem 1rem;
+    list-style: none;
+    border-radius: var(--content-border-radius, 0.5rem);
+    background: var(--surface-ground);
+    font-size: 0.9rem;
+
+    li {
+        display: flex;
+        gap: 0.6rem;
+    }
+
+    .pi {
+        margin-top: 0.2rem;
+        color: var(--p-primary-color);
+    }
+}
+
+.reserve-field__hint {
+    align-self: flex-end;
+    color: var(--text-color-secondary);
+}
+
+.reserve-bar {
+    display: none;
+}
+
+.reserve-bar__text {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.reserve-bar__name {
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.reserve-bar__detail {
+    color: var(--text-color-secondary);
+    font-size: 0.8rem;
+}
+
+@media (max-width: 991.98px) {
+    :host(.reserve-page--selected) {
+        padding-bottom: 5.5rem;
+    }
+
+    .reserve-selection__action {
+        display: none;
+    }
+
+    .reserve-bar {
+        position: fixed;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 996;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+        border-top: 1px solid var(--surface-border);
+        background: var(--surface-card);
+        box-shadow: 0 -4px 12px rgb(0 0 0 / 0.08);
+    }
+}

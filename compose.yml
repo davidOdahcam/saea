@@ -1,0 +1,87 @@
+name: saea
+
+services:
+  database:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: saea-database
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: "Developer"
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Defina MSSQL_SA_PASSWORD no arquivo .env}
+    # Exposto no host para a API rodando fora do Docker (Server=localhost,1435).
+    ports:
+      - "1435:1433"
+    volumes:
+      - saea-sqlserver-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+
+  mail:
+    image: axllent/mailpit:v1.33.0
+    container_name: saea-mail
+    ports:
+      - "${MAIL_UI_PORT:-8025}:8025"
+      # SMTP exposto no host para a API rodando fora do Docker (localhost:1025).
+      - "1025:1025"
+    restart: unless-stopped
+
+  api:
+    build: ./saea-api
+    container_name: saea-api
+    environment:
+      ConnectionStrings__SaeaDb: Server=database,1433;Database=Saea;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True
+      Jwt__Secret: ${JWT_SECRET_KEY:?Defina JWT_SECRET_KEY no arquivo .env}
+      Email__Enabled: "true"
+      Email__SiteUrl: ${SITE_URL:-http://localhost:${SITE_PORT:-8080}}
+      Email__Host: ${SMTP_HOST:-mail}
+      Email__Port: ${SMTP_PORT:-1025}
+      Email__Security: ${SMTP_SECURITY:-Auto}
+      Email__Username: ${SMTP_USERNAME:-}
+      Email__Password: ${SMTP_PASSWORD:-}
+      Email__FromAddress: ${SMTP_FROM:-nao-responda@saea.ufrrj.br}
+    depends_on:
+      database:
+        condition: service_healthy
+      mail:
+        condition: service_started
+    restart: unless-stopped
+
+  # Espera a API ficar saudável, o que só acontece depois de ela aplicar as migrations. Usa a
+  # imagem do banco porque ela já traz o sqlcmd.
+  seed:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Defina MSSQL_SA_PASSWORD no arquivo .env}
+    volumes:
+      - ./scripts/sql:/seed:ro
+    entrypoint: ["bash", "-c"]
+    command:
+      - |
+        set -e
+        for file in seed.sql BCP01.sql BCP02.sql; do
+          echo "Aplicando $$file..."
+          /opt/mssql-tools18/bin/sqlcmd -S database -U sa -P "$$MSSQL_SA_PASSWORD" -C -d Saea -b -i "/seed/$$file"
+        done
+        echo "Carga inicial concluída."
+    restart: "no"
+
+  site:
+    build: ./saea-site
+    container_name: saea-site
+    ports:
+      - "${SITE_PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  saea-sqlserver-data:

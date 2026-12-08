@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Testcontainers.MsSql" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Saea.Api\Saea.Api.csproj" />
+    <ProjectReference Include="..\..\src\Saea.Infra\Saea.Infra.csproj" />
+  </ItemGroup>
+
+</Project>

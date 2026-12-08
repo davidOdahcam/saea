@@ -1,0 +1,99 @@
+<app-page-hero title="Minhas reservas" icon="pi-list" description="Acompanhe a situação dos seus pedidos e cancele quando precisar." [breadcrumb]="breadcrumb">
+    <a pButton routerLink="/member/reserve">
+        <i class="pi pi-calendar-plus" pButtonIcon aria-hidden="true"></i>
+        <span pButtonLabel>Nova reserva</span>
+    </a>
+</app-page-hero>
+
+<app-attendance-notice />
+
+@if (reservations(); as all) {
+    <app-next-reservation [reservations]="all" />
+}
+
+<section class="card">
+    @if (reservations(); as all) {
+        @if (all.length === 0) {
+            <app-empty-state icon="pi pi-calendar" title="Você ainda não tem reservas." description="Escolha uma sala ou mesa livre na planta e faça o seu primeiro pedido.">
+                <a pButton routerLink="/member/reserve" [outlined]="true">
+                    <i class="pi pi-calendar-plus" pButtonIcon aria-hidden="true"></i>
+                    <span pButtonLabel>Fazer uma reserva</span>
+                </a>
+            </app-empty-state>
+        } @else {
+            <div class="my-reservations__filters">
+                <p-iconfield class="my-reservations__search">
+                    <p-inputicon class="pi pi-search" />
+                    <input pInputText type="search" class="w-full" placeholder="Buscar por recurso, sala, andar ou edifício" aria-label="Buscar reservas" [ngModel]="query()" (ngModelChange)="query.set($event)" />
+                </p-iconfield>
+                <p-select [options]="statusOptions" optionLabel="label" optionValue="value" ariaLabel="Filtrar por situação" [ngModel]="status()" (ngModelChange)="status.set($event)" styleClass="my-reservations__status" />
+            </div>
+
+            <p class="my-reservations__summary" aria-live="polite">{{ filtered().length }} de {{ all.length }} reservas</p>
+
+            @if (filtered().length) {
+                <ul class="my-reservations__list">
+                    @for (item of filtered(); track item.reservation.id) {
+                        <li class="reservation-card">
+                            <div class="reservation-card__header">
+                                <div>
+                                    <span class="reservation-card__title">{{ item.title }}</span>
+                                    <span class="reservation-card__code">{{ item.code }}</span>
+                                </div>
+                                <app-reservation-status-tag [status]="item.reservation.status" />
+                            </div>
+                            <p class="reservation-card__line">
+                                <i class="pi pi-map-marker" aria-hidden="true"></i>
+                                {{ item.place }}
+                            </p>
+                            <p class="reservation-card__line">
+                                <i class="pi pi-calendar" aria-hidden="true"></i>
+                                {{ item.reservation.start | date: "EEEE, d 'de' MMMM 'de' y" }}, das {{ item.reservation.start | date: 'HH:mm' }} às {{ item.reservation.end | date: 'HH:mm' }}
+                            </p>
+                            @if (item.reservation.notes) {
+                                <p class="reservation-card__line reservation-card__notes">
+                                    <i class="pi pi-comment" aria-hidden="true"></i>
+                                    {{ item.reservation.notes }}
+                                </p>
+                            }
+                            @if (item.reservation.decisionReason) {
+                                <p class="reservation-card__reason"><strong>Motivo:</strong> {{ item.reservation.decisionReason }}</p>
+                            }
+                            @if (item.checkIn; as hint) {
+                                <p class="reservation-card__hint reservation-card__check-in" [class.reservation-card__hint--open]="hint.open">
+                                    <i [class]="hint.icon" aria-hidden="true"></i>
+                                    {{ hint.text }}
+                                </p>
+                            }
+                            @if (item.reservation.canCancel) {
+                                <div class="reservation-card__actions">
+                                    <p-button
+                                        label="Cancelar"
+                                        icon="pi pi-times"
+                                        severity="danger"
+                                        size="small"
+                                        [outlined]="true"
+                                        [loading]="cancellingId() === item.reservation.id"
+                                        [ariaLabel]="'Cancelar a reserva de ' + item.title"
+                                        (onClick)="askCancel(item)"
+                                    />
+                                </div>
+                            } @else if (item.pastDeadline) {
+                                <p class="reservation-card__hint">
+                                    <i class="pi pi-info-circle" aria-hidden="true"></i>
+                                    O prazo para cancelar terminou{{ item.cutoff ? ': reservas aprovadas podem ser canceladas até ' + item.cutoff + ' antes do início' : '' }}.
+                                </p>
+                            }
+                        </li>
+                    }
+                </ul>
+            } @else {
+                <app-empty-state icon="pi pi-filter-slash" title="Nenhuma reserva encontrada." description="Ajuste a busca ou a situação escolhida." [compact]="true" />
+            }
+        }
+    } @else {
+        <app-loader label="Carregando suas reservas..." />
+    }
+</section>
+
+<p-confirmdialog closeAriaLabel="Fechar" [style]="{ width: '30rem' }" [breakpoints]="{ '640px': '95vw' }" />

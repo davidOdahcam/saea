@@ -1,0 +1,201 @@
+<app-page-hero title="Nova reserva" icon="pi-calendar-plus" description="Escolha onde e quando; depois, a sala ou a mesa livre na planta." [breadcrumb]="breadcrumb" />
+
+<app-attendance-notice />
+
+<section class="card reserve-filters" aria-label="Onde e quando">
+    <div class="reserve-filters__grid">
+        <div class="reserve-field">
+            <label for="reserve-building">Edifício</label>
+            <p-select
+                inputId="reserve-building"
+                [options]="buildings() ?? []"
+                optionLabel="name"
+                optionValue="id"
+                placeholder="Selecione o edifício"
+                [loading]="buildings() === null"
+                [ngModel]="buildingId()"
+                (ngModelChange)="buildingId.set($event)"
+                styleClass="w-full"
+            />
+        </div>
+
+        <div class="reserve-field">
+            <label for="reserve-floor">Andar</label>
+            <p-select inputId="reserve-floor" [options]="floors()" optionLabel="name" optionValue="id" placeholder="Selecione o andar" [disabled]="!building()" [ngModel]="floorId()" (ngModelChange)="floorId.set($event)" styleClass="w-full" />
+        </div>
+
+        <div class="reserve-field">
+            <label for="reserve-date">Data</label>
+            <p-datepicker
+                inputId="reserve-date"
+                [ngModel]="pickerDate()"
+                (ngModelChange)="onDateSelected($event)"
+                [minDate]="minDate()"
+                [maxDate]="maxDate()"
+                [disabledDays]="disabledDays()"
+                dateFormat="dd/mm/yy"
+                [showIcon]="true"
+                [readonlyInput]="true"
+                [disabled]="!building()"
+                styleClass="w-full"
+            />
+        </div>
+
+        <div class="reserve-field">
+            <label for="reserve-start">Início</label>
+            <p-select inputId="reserve-start" [options]="startOptions()" placeholder="Horário" [disabled]="startOptions().length === 0" [ngModel]="start()" (ngModelChange)="start.set($event)" styleClass="w-full" />
+        </div>
+
+        <div class="reserve-field">
+            <label for="reserve-duration">Duração</label>
+            <p-select
+                inputId="reserve-duration"
+                [options]="durationOptions()"
+                optionLabel="label"
+                optionValue="value"
+                placeholder="Duração"
+                [disabled]="durationOptions().length === 0"
+                [ngModel]="duration()"
+                (ngModelChange)="duration.set($event)"
+                styleClass="w-full"
+            />
+        </div>
+    </div>
+
+    @if (building(); as current) {
+        @if (!date()) {
+            <p class="reserve-filters__notice" role="status">
+                <i class="pi pi-info-circle" aria-hidden="true"></i>
+                Não há horários disponíveis neste edifício nos próximos {{ current.policy.maxAdvanceDays }} dias.
+            </p>
+        }
+    }
+</section>
+
+<section class="reserve-workspace">
+    <div class="card reserve-map">
+        <header class="reserve-section__header">
+            <h2 class="reserve-section__title">{{ floor()?.name ?? 'Planta' }}</h2>
+            <span class="reserve-section__status" role="status">
+                @if (availability().loading) {
+                    <i class="pi pi-spin pi-spinner" aria-hidden="true"></i> Atualizando a disponibilidade...
+                } @else if (availability().data) {
+                    {{ availableCount() }} de {{ resources().length }} livres no horário
+                }
+            </span>
+        </header>
+
+        @if (availability().error; as error) {
+            <p-message severity="warn" icon="pi pi-exclamation-triangle" styleClass="mb-4">{{ error }}</p-message>
+        }
+
+        <app-floor-map
+            [svgKey]="floor()?.svgKey ?? null"
+            [ariaLabel]="'Planta do ' + (floor()?.name ?? 'andar')"
+            [resources]="resources()"
+            [selectedId]="selectedId()"
+            (resourceSelected)="select($event)"
+            (unavailableSelected)="explainUnavailable($event)"
+        />
+    </div>
+
+    <aside class="card reserve-side" aria-label="Escolha do recurso">
+        <section class="reserve-selection" aria-live="polite">
+            @if (selected(); as resource) {
+                <span class="reserve-selection__eyebrow">Sua escolha</span>
+                <p class="reserve-selection__name">{{ selectedName() }}</p>
+                <p class="reserve-selection__detail">
+                    @if (resource.type === 'Desk') {
+                        {{ resource.roomName }} ·
+                    }
+                    {{ floor()?.name }} · {{ selectedCode() }}
+                </p>
+                @if (selectedCapacity(); as capacity) {
+                    <p class="reserve-selection__detail">
+                        <i class="pi pi-users" aria-hidden="true"></i>
+                        {{ capacity }}
+                    </p>
+                }
+                @if (period(); as current) {
+                    <p class="reserve-selection__detail">
+                        <i class="pi pi-calendar" aria-hidden="true"></i>
+                        {{ current.start | date: "EEEE, d 'de' MMMM" }}, das {{ current.start | date: 'HH:mm' }} às {{ periodEnd() | date: 'HH:mm' }} ({{ durationLabel() }})
+                    </p>
+                }
+                <p-button class="reserve-selection__action" label="Revisar e reservar" icon="pi pi-check" styleClass="w-full" (onClick)="openConfirmation(resource)" />
+            } @else {
+                <p class="reserve-selection__hint">
+                    <i class="pi pi-hand-pointer" aria-hidden="true"></i>
+                    Escolha uma sala ou mesa livre na planta ou na lista abaixo.
+                </p>
+            }
+        </section>
+
+        <header class="reserve-section__header">
+            <h2 class="reserve-section__title">Salas e mesas</h2>
+        </header>
+        <app-resource-list [resources]="resources()" [selectedId]="selectedId()" [emptyTitle]="emptyList().title" [emptyDescription]="emptyList().description" (resourceSelected)="select($event)" (unavailableSelected)="explainUnavailable($event)" />
+    </aside>
+</section>
+
+@if (selected(); as resource) {
+    <div class="reserve-bar" role="region" aria-label="Recurso escolhido">
+        <div class="reserve-bar__text">
+            <span class="reserve-bar__name">{{ selectedName() }}</span>
+            @if (period(); as current) {
+                <span class="reserve-bar__detail">{{ current.start | date: 'EEE, dd/MM' }} · {{ current.start | date: 'HH:mm' }} às {{ periodEnd() | date: 'HH:mm' }}</span>
+            }
+        </div>
+        <p-button label="Revisar e reservar" icon="pi pi-check" (onClick)="openConfirmation(resource)" />
+    </div>
+}
+
+<p-dialog closeAriaLabel="Fechar" header="Confirmar reserva" [modal]="true" [draggable]="false" [visible]="confirmationOpen()" (visibleChange)="confirmationOpen.set($event)" [style]="{ width: '34rem' }" [breakpoints]="{ '640px': '95vw' }">
+    @if (review(); as item) {
+        <dl class="reserve-summary">
+            <dt>Recurso</dt>
+            <dd>
+                {{ item.name }} <span class="reserve-summary__code">({{ item.code }})</span>
+            </dd>
+            <dt>Local</dt>
+            <dd>
+                @if (item.resource.type === 'Desk') {
+                    {{ item.resource.roomName }} ·
+                }
+                {{ floor()?.name }} · {{ building()?.name }}
+            </dd>
+            @if (item.capacity; as capacity) {
+                <dt>Capacidade</dt>
+                <dd>{{ capacity }}</dd>
+            }
+            @if (period(); as current) {
+                <dt>Data</dt>
+                <dd>{{ current.start | date: "EEEE, d 'de' MMMM 'de' y" }}</dd>
+                <dt>Horário</dt>
+                <dd>Das {{ current.start | date: 'HH:mm' }} às {{ periodEnd() | date: 'HH:mm' }} ({{ durationLabel() }})</dd>
+            }
+        </dl>
+
+        <ul class="reserve-rules">
+            <li><i class="pi pi-hourglass" aria-hidden="true"></i> A reserva fica pendente até a análise do gestor; acompanhe a situação em Minhas reservas.</li>
+            <li><i class="pi pi-times-circle" aria-hidden="true"></i> Uma reserva pendente pode ser cancelada a qualquer momento; uma aprovada, até {{ cutoffLabel() }} antes do início.</li>
+            <li><i class="pi pi-user" aria-hidden="true"></i> Cada pessoa pode ter até {{ building()?.policy?.maxActivePerUser }} reservas ativas (aprovadas ou pendentes que ainda não começaram).</li>
+            <li><i class="pi pi-qrcode" aria-hidden="true"></i> {{ attendanceRule() }}</li>
+        </ul>
+
+        <div class="reserve-field">
+            <label for="reserve-notes">Observações (opcional)</label>
+            <textarea pTextarea id="reserve-notes" rows="3" [autoResize]="true" [maxlength]="maxNotesLength" [ngModel]="notes()" (ngModelChange)="notes.set($event)"></textarea>
+            <small class="reserve-field__hint">{{ notes().length }}/{{ maxNotesLength }}</small>
+        </div>
+
+        @if (submitError(); as error) {
+            <p-message severity="error" icon="pi pi-times-circle" styleClass="mt-4">{{ error }}</p-message>
+        }
+    }
+
+    <ng-template #footer>
+        <p-button label="Voltar" severity="secondary" [text]="true" (onClick)="confirmationOpen.set(false)" />
+        <p-button label="Confirmar reserva" icon="pi pi-check" [loading]="submitting()" [disabled]="!selected()" (onClick)="confirm()" />
+    </ng-template>
+</p-dialog>

@@ -1,0 +1,77 @@
+<div class="floor-map" #container role="region" tabindex="0" [attr.aria-label]="ariaLabel()" [attr.aria-describedby]="hintId" [attr.aria-busy]="status() === 'loading'" (keydown)="onKeyDown($event)">
+    <span class="sr-only" [id]="hintId">Use as teclas mais e menos para ampliar ou reduzir, as setas para mover a planta ampliada e zero para voltar ao tamanho original.</span>
+
+    <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+    <div
+        class="floor-map__stage"
+        #stage
+        [class.floor-map__stage--zoomed]="zoomed()"
+        [class.floor-map__stage--dragging]="dragging()"
+        [style.transform]="transform()"
+        [innerHTML]="svgHtml()"
+        (click)="onClick($event)"
+        (wheel)="onWheel($event)"
+        (pointerdown)="onPointerDown($event)"
+        (pointermove)="onPointerMove($event)"
+        (pointerup)="onPointerUp($event)"
+        (pointercancel)="onPointerUp($event)"
+        (pointerover)="showTooltip($event.target)"
+        (pointerleave)="onPointerLeave($event)"
+        (focusin)="showTooltip($event.target)"
+        (focusout)="hideTooltip()"
+    ></div>
+
+    @switch (status()) {
+        @case ('ready') {
+            <div class="floor-map__controls" role="group" aria-label="Zoom da planta">
+                <p-button icon="pi pi-plus" severity="secondary" size="small" ariaLabel="Ampliar" [disabled]="!canZoomIn()" (onClick)="zoomIn()" />
+                <p-button icon="pi pi-minus" severity="secondary" size="small" ariaLabel="Reduzir" [disabled]="!zoomed()" (onClick)="zoomOut()" />
+                <p-button icon="pi pi-expand" severity="secondary" size="small" ariaLabel="Voltar ao tamanho original" [disabled]="!zoomed()" (onClick)="resetView()" />
+            </div>
+        }
+        @case ('loading') {
+            <div class="floor-map__overlay">
+                <app-loader label="Carregando a planta..." />
+            </div>
+        }
+        @case ('error') {
+            <div class="floor-map__overlay floor-map__message" role="alert">
+                <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+                <span>Não foi possível carregar a planta deste andar.</span>
+            </div>
+        }
+        @case ('idle') {
+            <div class="floor-map__overlay floor-map__message">
+                <i class="pi pi-map" aria-hidden="true"></i>
+                <span>Selecione um andar para ver a planta.</span>
+            </div>
+        }
+    }
+
+    @if (tooltip(); as tip) {
+        <div class="floor-map__tooltip" [class.floor-map__tooltip--below]="tip.below" [style.left.px]="tip.x" [style.top.px]="tip.y" aria-hidden="true">
+            <span class="floor-map__tooltip-name">{{ tip.name }}</span>
+            @if (tip.code) {
+                <span class="floor-map__tooltip-code">{{ tip.code }}</span>
+            }
+            @if (tip.capacity) {
+                <span class="floor-map__tooltip-capacity"><i class="pi pi-users"></i> {{ tip.capacity }}</span>
+            }
+            <span class="floor-map__tooltip-status" [class.floor-map__tooltip-status--unavailable]="!tip.available">
+                <i class="pi" [class.pi-check-circle]="tip.available" [class.pi-ban]="!tip.available"></i>
+                {{ tip.available ? 'Disponível' : 'Indisponível' }}
+            </span>
+        </div>
+    }
+</div>
+
+<ul class="floor-map__legend" aria-label="Legenda da planta">
+    <li><span class="floor-map__swatch floor-map__swatch--available" aria-hidden="true"></span>Disponível</li>
+    <li><span class="floor-map__swatch floor-map__swatch--unavailable" aria-hidden="true"></span>Indisponível</li>
+    <li><span class="floor-map__swatch floor-map__swatch--selected" aria-hidden="true"></span>Selecionado</li>
+    <li><span class="floor-map__swatch floor-map__swatch--neutral" aria-hidden="true"></span>Não reservável</li>
+</ul>
+<p class="floor-map__touch-hint">
+    <i class="pi pi-arrows-alt" aria-hidden="true"></i>
+    Afaste dois dedos sobre a planta para ampliá-la; ampliada, arraste para mover. Toque numa sala ou mesa para escolhê-la.
+</p>

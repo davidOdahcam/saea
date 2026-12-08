@@ -1,0 +1,154 @@
+<app-page-hero title="Novo bloqueio" icon="pi-ban" description="Impeça reservas num edifício, numa sala ou numa mesa durante um período." [breadcrumb]="breadcrumb" />
+
+<div class="new-block">
+    <section class="card new-block__form" aria-label="Dados do bloqueio">
+        <div class="new-block__field">
+            <span class="new-block__label" id="block-type-label">O que bloquear</span>
+            <p-selectbutton [options]="typeOptions" optionLabel="label" optionValue="value" [allowEmpty]="false" ariaLabelledBy="block-type-label" [ngModel]="targetType()" (ngModelChange)="targetType.set($event)" />
+            <small class="new-block__hint">
+                @switch (targetType()) {
+                    @case ('Building') {
+                        Todas as salas e mesas do edifício ficam indisponíveis.
+                    }
+                    @case ('Room') {
+                        A sala e todas as mesas dela ficam indisponíveis.
+                    }
+                    @case ('Desk') {
+                        Somente a mesa escolhida fica indisponível.
+                    }
+                }
+            </small>
+        </div>
+
+        <div class="new-block__grid">
+            <div class="new-block__field">
+                <label for="block-building" class="new-block__label">Edifício</label>
+                <p-select inputId="block-building" [options]="buildings()" optionLabel="name" optionValue="id" placeholder="Selecione o edifício" [ngModel]="buildingId()" (ngModelChange)="buildingId.set($event)" styleClass="w-full" />
+            </div>
+
+            @if (targetType() !== 'Building') {
+                <div class="new-block__field">
+                    <label for="block-floor" class="new-block__label">Andar</label>
+                    <p-select inputId="block-floor" [options]="floors()" optionLabel="name" optionValue="id" placeholder="Selecione o andar" [disabled]="!building()" [ngModel]="floorId()" (ngModelChange)="floorId.set($event)" styleClass="w-full" />
+                </div>
+            }
+
+            @if (targetType() === 'Room') {
+                <div class="new-block__field new-block__field--wide">
+                    <label for="block-room" class="new-block__label">Sala</label>
+                    <p-select
+                        inputId="block-room"
+                        [options]="roomOptions()"
+                        optionLabel="label"
+                        optionValue="value"
+                        placeholder="Selecione a sala"
+                        [filter]="true"
+                        filterBy="label"
+                        [disabled]="!floor()"
+                        [ngModel]="resourceId()"
+                        (ngModelChange)="resourceId.set($event)"
+                        styleClass="w-full"
+                    />
+                </div>
+            } @else if (targetType() === 'Desk') {
+                <div class="new-block__field new-block__field--wide">
+                    <label for="block-desk" class="new-block__label">Mesa</label>
+                    <p-select
+                        inputId="block-desk"
+                        [options]="deskGroups()"
+                        [group]="true"
+                        optionGroupLabel="label"
+                        optionGroupChildren="items"
+                        optionLabel="label"
+                        optionValue="value"
+                        placeholder="Selecione a mesa"
+                        [filter]="true"
+                        filterBy="label"
+                        [disabled]="!floor()"
+                        [ngModel]="resourceId()"
+                        (ngModelChange)="resourceId.set($event)"
+                        styleClass="w-full"
+                    />
+                </div>
+            }
+        </div>
+
+        <fieldset class="new-block__period">
+            <legend class="new-block__label">Período (horário de Brasília)</legend>
+            <div class="new-block__grid">
+                <div class="new-block__field">
+                    <label for="block-start-date" class="new-block__label">Início</label>
+                    <div class="new-block__datetime">
+                        <p-datepicker inputId="block-start-date" dateFormat="dd/mm/yy" [minDate]="minDate" [showIcon]="true" [readonlyInput]="true" [ngModel]="startDate()" (ngModelChange)="startDate.set($event)" />
+                        <p-select [options]="startTimes" ariaLabel="Hora de início" [ngModel]="startTime()" (ngModelChange)="startTime.set($event)" />
+                    </div>
+                </div>
+                <div class="new-block__field">
+                    <label for="block-end-date" class="new-block__label">Fim</label>
+                    <div class="new-block__datetime">
+                        <p-datepicker inputId="block-end-date" dateFormat="dd/mm/yy" [minDate]="minDate" [showIcon]="true" [readonlyInput]="true" [ngModel]="endDate()" (ngModelChange)="endDate.set($event)" />
+                        <p-select [options]="endTimes" ariaLabel="Hora de fim" [ngModel]="endTime()" (ngModelChange)="endTime.set($event)" />
+                    </div>
+                </div>
+            </div>
+            @if (periodError(); as error) {
+                <small class="new-block__error" role="alert">{{ error }}</small>
+            }
+        </fieldset>
+
+        <div class="new-block__field">
+            <label for="block-reason" class="new-block__label">Motivo</label>
+            <textarea pTextarea id="block-reason" required rows="3" [autoResize]="true" [maxlength]="maxReasonLength" placeholder="Ex.: manutenção do ar-condicionado." [ngModel]="reason()" (ngModelChange)="reason.set($event)"></textarea>
+            <small class="new-block__hint new-block__counter">{{ reason().length }}/{{ maxReasonLength }}</small>
+        </div>
+    </section>
+
+    <aside class="card new-block__summary" aria-label="Resumo do bloqueio">
+        <h2 class="new-block__summary-title">Resumo</h2>
+        <dl class="new-block__summary-list">
+            <dt>Alvo</dt>
+            <dd>{{ targetLabel() ?? 'Escolha o que bloquear' }}</dd>
+            @if (targetType() !== 'Building' && floor()) {
+                <dt>Local</dt>
+                <dd>{{ floor()?.name }} · {{ building()?.name }}</dd>
+            }
+            <dt>Período</dt>
+            <dd>
+                @if (period(); as current) {
+                    {{ current.start | date: "dd/MM/yyyy 'às' HH:mm" }} até {{ current.end | date: "dd/MM/yyyy 'às' HH:mm" }}
+                } @else {
+                    Escolha o início e o fim
+                }
+            </dd>
+            <dt>Motivo</dt>
+            <dd>{{ reason().trim() || 'Informe o motivo' }}</dd>
+        </dl>
+
+        <section class="new-block__affected" aria-live="polite" aria-label="Reservas afetadas">
+            <h3 class="new-block__affected-title">Reservas afetadas</h3>
+            @if (affected().loading) {
+                <p class="new-block__hint"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i> Verificando as reservas no período...</p>
+            } @else if (affected().error; as error) {
+                <p-message severity="warn" icon="pi pi-exclamation-triangle">{{ error }}</p-message>
+            } @else if (affected().items.length > 0) {
+                <p class="new-block__hint">{{ affected().items.length === 1 ? 'Há 1 reserva ativa' : 'Há ' + affected().items.length + ' reservas ativas' }} no alvo durante o período.</p>
+                <app-affected-reservations [reservations]="affected().items" />
+                <div class="new-block__resolve">
+                    <p-checkbox inputId="block-resolve" [binary]="true" [ngModel]="resolveAffected()" (ngModelChange)="resolveAffected.set($event)" />
+                    <label for="block-resolve">Revogar as aprovadas e rejeitar as pendentes, com o motivo do bloqueio</label>
+                </div>
+            } @else {
+                <p class="new-block__hint">Nenhuma reserva ativa será atingida.</p>
+            }
+        </section>
+
+        @if (submitError(); as error) {
+            <p-message severity="error" icon="pi pi-times-circle" styleClass="mb-3">{{ error }}</p-message>
+        }
+
+        <div class="new-block__actions">
+            <a pButton routerLink="/manager/blocks" severity="secondary" [text]="true"><span pButtonLabel>Cancelar</span></a>
+            <p-button label="Criar bloqueio" icon="pi pi-ban" [disabled]="!canSubmit()" [loading]="submitting()" (onClick)="submit()" />
+        </div>
+    </aside>
+</div>

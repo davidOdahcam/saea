@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" />
+    <PackageReference Include="Scalar.AspNetCore" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Saea.Application\Saea.Application.csproj" />
+    <ProjectReference Include="..\Saea.CrossCutting\Saea.CrossCutting.csproj" />
+    <ProjectReference Include="..\Saea.Domain\Saea.Domain.csproj" />
+    <ProjectReference Include="..\Saea.Infra\Saea.Infra.csproj" />
+  </ItemGroup>
+
+</Project>

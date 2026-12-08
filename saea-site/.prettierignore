@@ -1,0 +1,7 @@
+dist
+node_modules
+.angular
+coverage
+e2e-results
+public
+package-lock.json

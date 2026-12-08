@@ -1,0 +1,15 @@
+# Normaliza o fim de linha em LF no repositório e na cópia de trabalho,
+# evitando que scripts executados em contêineres Linux quebrem por causa de CRLF.
+* text=auto eol=lf
+
+*.sh text eol=lf
+*.sql text eol=lf
+*.svg text eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.pdf binary
+*.woff binary
+*.woff2 binary

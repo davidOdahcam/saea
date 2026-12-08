@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Saea.Api/Saea.Api.csproj" />
+    <Project Path="src/Saea.Application/Saea.Application.csproj" />
+    <Project Path="src/Saea.CrossCutting/Saea.CrossCutting.csproj" />
+    <Project Path="src/Saea.Domain/Saea.Domain.csproj" />
+    <Project Path="src/Saea.Infra/Saea.Infra.csproj" />
+    <Project Path="src/Saea.IoC/Saea.IoC.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Saea.Api.IntegrationTests/Saea.Api.IntegrationTests.csproj" />
+    <Project Path="tests/Saea.Application.Tests/Saea.Application.Tests.csproj" />
+    <Project Path="tests/Saea.Domain.Tests/Saea.Domain.Tests.csproj" />
+  </Folder>
+</Solution>

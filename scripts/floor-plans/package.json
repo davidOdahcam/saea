@@ -1,0 +1,15 @@
+{
+  "name": "saea-floor-plans",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Normalização e otimização das plantas SVG exportadas do Illustrator.",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "normalize": "node normalize.mjs"
+  },
+  "dependencies": {
+    "@xmldom/xmldom": "^0.8.11",
+    "svgo": "^4.1.0"
+  }
+}

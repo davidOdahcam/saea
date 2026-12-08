@@ -1,0 +1,115 @@
+<app-page-hero title="Bloqueios" icon="pi-ban" description="Períodos em que um edifício, uma sala ou uma mesa não aceita reservas." [breadcrumb]="breadcrumb">
+    <a pButton routerLink="/manager/blocks/new">
+        <i class="pi pi-plus" pButtonIcon aria-hidden="true"></i>
+        <span pButtonLabel>Novo bloqueio</span>
+    </a>
+</app-page-hero>
+
+<section class="card">
+    <div class="blocks__toolbar">
+        <p-iconfield class="blocks__search">
+            <p-inputicon class="pi pi-search" />
+            <input pInputText type="search" class="w-full" placeholder="Buscar por alvo, edifício, motivo ou autor" aria-label="Buscar bloqueios" [ngModel]="query()" (ngModelChange)="query.set($event)" />
+        </p-iconfield>
+        <div class="blocks__toggle">
+            <p-checkbox inputId="blocks-expired" [binary]="true" [ngModel]="includeExpired()" (ngModelChange)="onIncludeExpiredChange($event)" />
+            <label for="blocks-expired">Incluir expirados e encerrados</label>
+        </div>
+    </div>
+
+    @if (blocks(); as all) {
+        <p class="blocks__summary" aria-live="polite">{{ filtered().length }} de {{ all.length }} bloqueios</p>
+
+        <p-table [value]="filtered()" dataKey="block.id" [tableStyle]="{ 'min-width': '60rem' }" class="table-stack">
+            <ng-template #header>
+                <tr>
+                    <th scope="col">Alvo</th>
+                    <th scope="col">Período</th>
+                    <th scope="col">Motivo</th>
+                    <th scope="col">Situação</th>
+                    <th scope="col"><span class="sr-only">Ações</span></th>
+                </tr>
+            </ng-template>
+            <ng-template #body let-item>
+                <tr>
+                    <td>
+                        <span class="blocks__type">{{ item.typeLabel }}</span>
+                        <span class="blocks__title blocks__block">{{ item.name }}</span>
+                        <span class="blocks__muted blocks__block">{{ item.place }} · {{ item.block.buildingName }}</span>
+                    </td>
+                    <td>
+                        <span class="table-label">Período</span>
+                        <span class="blocks__block">{{ item.block.start | date: "dd/MM/yyyy 'às' HH:mm" }}</span>
+                        @if (item.endedBeforeStart) {
+                            <span class="blocks__muted blocks__block">encerrado antes de começar</span>
+                        } @else {
+                            <span class="blocks__muted blocks__block">até {{ item.block.end | date: "dd/MM/yyyy 'às' HH:mm" }}</span>
+                            @if (item.block.endedAt) {
+                                <span class="blocks__muted blocks__block">encerrado antes do previsto</span>
+                            }
+                        }
+                    </td>
+                    <td>
+                        <span class="table-label">Motivo</span>
+                        <span class="blocks__block">{{ item.block.reason }}</span>
+                        <span class="blocks__muted blocks__block">por {{ item.block.createdByName }}</span>
+                    </td>
+                    <td>
+                        <span class="table-label">Situação</span>
+                        <p-tag [value]="item.statusView.label" [severity]="item.statusView.severity" [icon]="item.statusView.icon" [rounded]="true" />
+                    </td>
+                    <td class="blocks__actions table-stack__actions">
+                        @if (item.block.active) {
+                            <p-button label="Reservas afetadas" icon="pi pi-users" severity="secondary" size="small" [text]="true" [ariaLabel]="'Ver as reservas afetadas pelo bloqueio de ' + item.name" (onClick)="showAffected(item)" />
+                            <p-button label="Encerrar" icon="pi pi-stop-circle" severity="danger" size="small" [outlined]="true" [loading]="endingId() === item.block.id" [ariaLabel]="'Encerrar o bloqueio de ' + item.name" (onClick)="askEnd(item)" />
+                        }
+                    </td>
+                </tr>
+            </ng-template>
+            <ng-template #emptymessage>
+                <tr class="table-stack__empty">
+                    <td colspan="5">
+                        @if (all.length === 0) {
+                            <app-empty-state icon="pi pi-check-circle" title="Nenhum bloqueio em vigor ou agendado." description="Crie um bloqueio quando um espaço não puder receber reservas." [compact]="true" />
+                        } @else {
+                            <app-empty-state icon="pi pi-filter-slash" title="Nenhum bloqueio encontrado." description="Ajuste a busca." [compact]="true" />
+                        }
+                    </td>
+                </tr>
+            </ng-template>
+        </p-table>
+    } @else {
+        <app-loader label="Carregando os bloqueios..." />
+    }
+</section>
+
+<p-confirmdialog closeAriaLabel="Fechar" [style]="{ width: '30rem' }" [breakpoints]="{ '640px': '95vw' }" />
+
+<p-dialog
+    closeAriaLabel="Fechar"
+    [header]="'Reservas afetadas: ' + (affectedOf()?.name ?? '')"
+    [modal]="true"
+    [draggable]="false"
+    [visible]="affectedOf() !== null"
+    (visibleChange)="$event || affectedOf.set(null)"
+    [style]="{ width: '36rem' }"
+    [breakpoints]="{ '640px': '95vw' }"
+>
+    @if (affected(); as reservations) {
+        @if (reservations.length > 0) {
+            <p class="blocks__dialog-text">Reservas ativas no alvo durante o bloqueio. Tratá-las revoga as aprovadas e rejeita as pendentes, com o motivo "{{ affectedOf()?.block?.reason }}".</p>
+            <app-affected-reservations [reservations]="reservations" />
+        } @else {
+            <app-empty-state icon="pi pi-check-circle" title="Nenhuma reserva ativa é atingida por este bloqueio." [compact]="true" />
+        }
+    } @else {
+        <app-loader label="Carregando as reservas..." />
+    }
+
+    <ng-template #footer>
+        <p-button label="Fechar" severity="secondary" [text]="true" (onClick)="affectedOf.set(null)" />
+        @if (affected()?.length) {
+            <p-button label="Revogar e rejeitar todas" icon="pi pi-undo" severity="danger" [loading]="resolving()" (onClick)="resolveAffected()" />
+        }
+    </ng-template>
+</p-dialog>

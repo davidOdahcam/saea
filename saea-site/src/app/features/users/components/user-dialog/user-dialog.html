@@ -1,0 +1,115 @@
+<p-dialog
+    closeAriaLabel="Fechar"
+    [header]="editing() ? 'Editar usuário' : 'Novo usuário'"
+    [modal]="true"
+    [draggable]="false"
+    [visible]="visible()"
+    (visibleChange)="$event || closed.emit()"
+    [style]="{ width: '30rem' }"
+    [breakpoints]="{ '640px': '95vw' }"
+>
+    <form #form class="user-dialog" (ngSubmit)="save()" novalidate>
+        <div class="user-dialog__field">
+            <label for="user-name">Nome completo</label>
+            <input
+                pInputText
+                id="user-name"
+                name="fullName"
+                autocomplete="name"
+                required
+                [ngModel]="fullName()"
+                (ngModelChange)="fullName.set($event)"
+                [attr.aria-invalid]="(submitted() && !!nameError()) || null"
+                [attr.aria-describedby]="submitted() && nameError() ? 'user-name-error' : null"
+            />
+            @if (submitted() && nameError(); as message) {
+                <small id="user-name-error" class="user-dialog__error">{{ message }}</small>
+            }
+        </div>
+
+        @if (editing()) {
+            <div class="user-dialog__field">
+                <span class="user-dialog__label">E-mail</span>
+                <span class="user-dialog__readonly">{{ user()?.email }}</span>
+            </div>
+        } @else {
+            <div class="user-dialog__field">
+                <label for="user-email">E-mail</label>
+                <input
+                    pInputText
+                    id="user-email"
+                    name="email"
+                    type="email"
+                    autocomplete="off"
+                    required
+                    [ngModel]="email()"
+                    (ngModelChange)="email.set($event)"
+                    [attr.aria-invalid]="(submitted() && !!emailError()) || null"
+                    [attr.aria-describedby]="submitted() && emailError() ? 'user-email-error' : null"
+                />
+                @if (submitted() && emailError(); as message) {
+                    <small id="user-email-error" class="user-dialog__error">{{ message }}</small>
+                }
+            </div>
+            <div class="user-dialog__field">
+                <label for="user-password">Senha inicial</label>
+                <app-password-input
+                    inputId="user-password"
+                    name="password"
+                    autocomplete="new-password"
+                    [required]="true"
+                    [invalid]="submitted() && !!passwordError()"
+                    [describedBy]="submitted() && passwordError() ? 'user-password-error' : 'user-password-hint'"
+                    [ngModel]="password()"
+                    (ngModelChange)="password.set($event)"
+                />
+                @if (submitted() && passwordError(); as message) {
+                    <small id="user-password-error" class="user-dialog__error">{{ message }}</small>
+                } @else {
+                    <small id="user-password-hint" class="user-dialog__hint">Pelo menos 8 caracteres. Combine com a pessoa como ela vai recebê-la.</small>
+                }
+            </div>
+        }
+
+        <div class="user-dialog__field">
+            <label for="user-role">Papel</label>
+            <p-select inputId="user-role" name="role" [options]="roleOptions" optionLabel="label" optionValue="value" appendTo="body" [disabled]="isSelf()" [ngModel]="role()" (ngModelChange)="role.set($event)" styleClass="w-full" />
+            @if (isSelf()) {
+                <small class="user-dialog__hint">Você não pode mudar o seu próprio papel.</small>
+            }
+        </div>
+
+        @if (isManager()) {
+            <div class="user-dialog__field">
+                <label for="user-building">Edifício</label>
+                <p-select
+                    inputId="user-building"
+                    name="building"
+                    [options]="buildings()"
+                    optionLabel="name"
+                    optionValue="id"
+                    placeholder="Selecione o edifício"
+                    appendTo="body"
+                    [ngModel]="buildingId()"
+                    (ngModelChange)="buildingId.set($event)"
+                    styleClass="w-full"
+                />
+                @if (submitted() && buildingError(); as message) {
+                    <!-- A lista do PrimeNG não aceita aria-invalid; o erro é anunciado ao aparecer. -->
+                    <small class="user-dialog__error" role="alert">{{ message }}</small>
+                } @else {
+                    <small class="user-dialog__hint">O gestor só modera reservas, cria bloqueios e imprime QR Codes neste edifício.</small>
+                }
+            </div>
+        }
+
+        @if (error(); as message) {
+            <p-message severity="error" icon="pi pi-times-circle">{{ message }}</p-message>
+        }
+
+        <div class="user-dialog__actions">
+            <p-button label="Cancelar" severity="secondary" [text]="true" [disabled]="saving()" (onClick)="closed.emit()" />
+            <p-button type="submit" [label]="editing() ? 'Salvar' : 'Cadastrar'" icon="pi pi-check" [loading]="saving()" />
+        </div>
+    </form>
+</p-dialog>

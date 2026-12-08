@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Saea.CrossCutting\Saea.CrossCutting.csproj" />
+    <ProjectReference Include="..\..\src\Saea.Domain\Saea.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

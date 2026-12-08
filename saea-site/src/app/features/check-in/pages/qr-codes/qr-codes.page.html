@@ -1,0 +1,65 @@
+<app-page-hero class="no-print" title="QR Codes de check-in" icon="pi-qrcode" description="Imprima e afixe o QR Code de cada sala e mesa reservável. Ao chegar, o membro lê o código com o celular para confirmar a presença." [breadcrumb]="breadcrumb">
+    <p-button label="Imprimir" icon="pi pi-print" [disabled]="filtered().length === 0" (onClick)="print()" />
+</app-page-hero>
+
+<section class="card qr-codes__filters no-print" aria-label="Filtros">
+    <div class="qr-codes__field">
+        <label for="qr-building">Edifício</label>
+        <p-select
+            inputId="qr-building"
+            [options]="buildings() ?? []"
+            optionLabel="name"
+            optionValue="id"
+            placeholder="Selecione o edifício"
+            [loading]="buildings() === null"
+            [ngModel]="buildingId()"
+            (ngModelChange)="buildingId.set($event)"
+            styleClass="w-full"
+        />
+    </div>
+    <div class="qr-codes__field">
+        <label for="qr-floor">Andar</label>
+        <p-select inputId="qr-floor" [options]="floors()" optionLabel="name" optionValue="id" placeholder="Selecione o andar" [disabled]="!building()" [ngModel]="floorId()" (ngModelChange)="floorId.set($event)" styleClass="w-full" />
+    </div>
+    <div class="qr-codes__field">
+        <label for="qr-type">Tipo</label>
+        <p-select inputId="qr-type" [options]="typeOptions" optionLabel="label" optionValue="value" [ngModel]="type()" (ngModelChange)="type.set($event)" styleClass="w-full" />
+    </div>
+    <div class="qr-codes__field qr-codes__field--search">
+        <label for="qr-search">Buscar</label>
+        <p-iconfield>
+            <p-inputicon class="pi pi-search" />
+            <input pInputText id="qr-search" type="search" class="w-full" placeholder="Sala, mesa ou código" [ngModel]="query()" (ngModelChange)="query.set($event)" />
+        </p-iconfield>
+    </div>
+</section>
+
+<section class="card qr-codes" aria-labelledby="qr-codes-title">
+    <header class="qr-codes__header">
+        <h2 id="qr-codes-title" class="qr-codes__title">{{ heading() }}</h2>
+        @if (cards(); as all) {
+            <span class="qr-codes__summary no-print" aria-live="polite">{{ filtered().length }} de {{ all.length }} QR Codes</span>
+        }
+    </header>
+
+    @if (cards(); as all) {
+        @if (filtered().length) {
+            <ul class="qr-codes__grid">
+                @for (card of filtered(); track card.id) {
+                    <li class="qr-card">
+                        <img class="qr-card__image" [src]="card.image" [alt]="'QR Code de check-in de ' + card.title" width="160" height="160" />
+                        <p class="qr-card__title">{{ card.title }}</p>
+                        <p class="qr-card__code">{{ card.code }}{{ card.type === 'Desk' ? ' · ' + card.roomName : '' }}</p>
+                        <p class="qr-card__instruction">Leia com a câmera do celular para fazer o check-in da sua reserva no SAEA.</p>
+                    </li>
+                }
+            </ul>
+        } @else if (all.length) {
+            <app-empty-state icon="pi pi-filter-slash" title="Nenhum QR Code encontrado." description="Ajuste a busca ou o tipo escolhido." [compact]="true" />
+        } @else {
+            <app-empty-state icon="pi pi-qrcode" title="Este andar não tem salas ou mesas reserváveis." [compact]="true" />
+        }
+    } @else if (floor()) {
+        <app-loader label="Gerando os QR Codes..." />
+    }
+</section>

@@ -1,0 +1,49 @@
+<div class="resource-list">
+    <div class="resource-list__filters">
+        <p-iconfield>
+            <p-inputicon class="pi pi-search" />
+            <input pInputText type="search" class="w-full" placeholder="Buscar por nome ou código" aria-label="Buscar recurso por nome ou código" [ngModel]="query()" (ngModelChange)="query.set($event)" />
+        </p-iconfield>
+        <div class="resource-list__toggle">
+            <p-checkbox [inputId]="filterId" [binary]="true" [ngModel]="onlyAvailable()" (ngModelChange)="onlyAvailable.set($event)" />
+            <label [for]="filterId">Somente disponíveis</label>
+        </div>
+    </div>
+
+    <p class="resource-list__summary" aria-live="polite">{{ availableCount() }} de {{ resources().length }} disponíveis · {{ items().length }} na lista</p>
+
+    @if (items().length) {
+        <ul class="resource-list__items" #list aria-label="Recursos do andar">
+            @for (item of items(); track item.resource.id) {
+                <li>
+                    <button
+                        type="button"
+                        class="resource-list__item"
+                        [class.resource-list__item--selected]="item.resource.id === selectedId()"
+                        [attr.aria-pressed]="item.resource.id === selectedId()"
+                        [attr.aria-disabled]="item.resource.available ? null : 'true'"
+                        [attr.data-resource-id]="item.resource.id"
+                        (click)="choose(item.resource)"
+                    >
+                        <span class="resource-list__text">
+                            <span class="resource-list__name">{{ item.name }}</span>
+                            @if (item.showCode) {
+                                <span class="resource-list__code">{{ item.code }}</span>
+                            }
+                            @if (item.capacity) {
+                                <span class="resource-list__capacity"><i class="pi pi-users" aria-hidden="true"></i> {{ item.capacity }}</span>
+                            }
+                        </span>
+                        <p-tag [severity]="item.resource.available ? 'success' : 'danger'" [icon]="item.resource.available ? 'pi pi-check-circle' : 'pi pi-ban'" [value]="item.resource.available ? 'Disponível' : 'Indisponível'" />
+                    </button>
+                </li>
+            }
+        </ul>
+    } @else {
+        @if (resources().length) {
+            <app-empty-state icon="pi pi-search" title="Nenhum recurso encontrado." description="Ajuste a busca ou o filtro." [compact]="true" />
+        } @else {
+            <app-empty-state icon="pi pi-search" [title]="emptyTitle()" [description]="emptyDescription()" [compact]="true" />
+        }
+    }
+</div>

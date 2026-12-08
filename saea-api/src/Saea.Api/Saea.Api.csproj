@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <UserSecretsId>de506165-cd2f-4c21-bb99-85d94974f4b6</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Saea.Application\Saea.Application.csproj" />
+    <ProjectReference Include="..\Saea.IoC\Saea.IoC.csproj" />
+  </ItemGroup>
+
+</Project>

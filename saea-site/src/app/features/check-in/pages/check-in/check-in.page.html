@@ -1,0 +1,40 @@
+<app-page-hero title="Check-in" icon="pi-qrcode" description="Confirmação de presença na sala ou mesa reservada, pelo QR Code afixado nela." [breadcrumb]="breadcrumb" />
+
+<section class="card check-in" aria-live="polite">
+    @if (loading()) {
+        <app-loader label="Registrando o check-in..." />
+    } @else if (done(); as done) {
+        <div class="check-in__result">
+            <span class="check-in__icon check-in__icon--success" aria-hidden="true"><i class="pi pi-check"></i></span>
+            <h2 class="check-in__title">Check-in confirmado</h2>
+            <p class="check-in__resource">
+                {{ done.title }} <span class="check-in__code">{{ done.code }}</span>
+            </p>
+            <p class="check-in__line">{{ done.place }}</p>
+            <p class="check-in__line">{{ done.reservation.start | date: "EEEE, d 'de' MMMM" }}, das {{ done.reservation.start | date: 'HH:mm' }} às {{ done.reservation.end | date: 'HH:mm' }}</p>
+            <app-reservation-status-tag [status]="done.reservation.status" />
+            <p class="check-in__message">Presença registrada às {{ done.reservation.checkedInAt | date: 'HH:mm' }}. Bom estudo!</p>
+            <div class="check-in__actions">
+                <a pButton routerLink="/member/reservations">
+                    <i class="pi pi-list" pButtonIcon aria-hidden="true"></i>
+                    <span pButtonLabel>Ver minhas reservas</span>
+                </a>
+            </div>
+        </div>
+    } @else if (refusal(); as refusal) {
+        <div class="check-in__result">
+            <span [class]="'check-in__icon check-in__icon--' + refusal.tone" aria-hidden="true"><i [class]="refusal.icon"></i></span>
+            <h2 class="check-in__title">{{ refusal.title }}</h2>
+            <p class="check-in__message">{{ refusal.message }}</p>
+            <div class="check-in__actions">
+                @if (refusal.retry) {
+                    <p-button label="Tentar de novo" icon="pi pi-refresh" (onClick)="checkIn()" />
+                }
+                <a pButton routerLink="/member/reservations" [outlined]="true">
+                    <i class="pi pi-list" pButtonIcon aria-hidden="true"></i>
+                    <span pButtonLabel>Minhas reservas</span>
+                </a>
+            </div>
+        </div>
+    }
+</section>
